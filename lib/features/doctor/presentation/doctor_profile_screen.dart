@@ -662,9 +662,23 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
       context,
       title: 'Education & Qualifications',
       icon: LucideIcons.graduationCap,
+      trailing: TextButton.icon(
+        onPressed: () => _showEducationSheet(context, profile),
+        icon: const Icon(LucideIcons.plus, size: 14),
+        label: const Text(
+          'Add Degree',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+        ),
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.primaryTeal,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+      ),
       children: [
         if (hasEducations)
-          ...profile.educations.map((edu) => _educationItem(edu))
+          ...profile.educations.map((edu) => _educationItem(context, edu, profile))
         else
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -684,6 +698,11 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                     ),
                   ),
                 ),
+                TextButton.icon(
+                  onPressed: () => _showEducationSheet(context, profile),
+                  icon: const Icon(LucideIcons.plus, size: 13),
+                  label: const Text('Add Now', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                ),
               ],
             ),
           ),
@@ -691,7 +710,11 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
     );
   }
 
-  Widget _educationItem(DoctorEducation edu) {
+  Widget _educationItem(
+    BuildContext context,
+    DoctorEducation edu,
+    DoctorProfile profile,
+  ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
@@ -753,8 +776,345 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
               ],
             ),
           ),
+          // Action Buttons: Edit and Delete
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(LucideIcons.edit3, size: 16),
+                color: AppColors.primaryTeal,
+                padding: const EdgeInsets.all(4),
+                constraints: const BoxConstraints(),
+                tooltip: 'Edit Degree',
+                onPressed: () => _showEducationSheet(
+                  context,
+                  profile,
+                  educationToEdit: edu,
+                ),
+              ),
+              const SizedBox(width: 6),
+              IconButton(
+                icon: const Icon(LucideIcons.trash2, size: 16),
+                color: AppColors.errorRed.withValues(alpha: 0.8),
+                padding: const EdgeInsets.all(4),
+                constraints: const BoxConstraints(),
+                tooltip: 'Delete Degree',
+                onPressed: () => _confirmDeleteEducation(context, edu),
+              ),
+            ],
+          ),
         ],
       ),
+    );
+  }
+
+  void _showEducationSheet(
+    BuildContext context,
+    DoctorProfile profile, {
+    DoctorEducation? educationToEdit,
+  }) {
+    final isEditing = educationToEdit != null;
+    final formKey = GlobalKey<FormState>();
+
+    final degreeController = TextEditingController(text: educationToEdit?.degree ?? '');
+    final instituteController = TextEditingController(text: educationToEdit?.institute ?? '');
+    final yearController = TextEditingController(text: educationToEdit?.year ?? '');
+    final countryController = TextEditingController(
+      text: (educationToEdit != null && educationToEdit.country.isNotEmpty)
+          ? educationToEdit.country
+          : 'Bangladesh',
+    );
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        bool isSubmitting = false;
+
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(ctx).viewInsets.bottom,
+              ),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                child: Form(
+                  key: formKey,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Colors.grey[300],
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryTeal.withValues(alpha: 0.1),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                LucideIcons.graduationCap,
+                                size: 20,
+                                color: AppColors.primaryTeal,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                isEditing ? 'Edit Qualification' : 'Add Education & Degree',
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primaryTeal,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(LucideIcons.x, size: 20),
+                              onPressed: () => Navigator.pop(sheetContext),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Degree
+                        TextFormField(
+                          controller: degreeController,
+                          decoration: InputDecoration(
+                            labelText: 'Degree / Certificate *',
+                            hintText: 'e.g. MBBS, FCPS (Medicine), MD',
+                            prefixIcon: const Icon(LucideIcons.award, size: 18),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          validator: (v) =>
+                              v == null || v.trim().isEmpty ? 'Degree is required' : null,
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Institute
+                        TextFormField(
+                          controller: instituteController,
+                          decoration: InputDecoration(
+                            labelText: 'Institute / University *',
+                            hintText: 'e.g. Dhaka Medical College',
+                            prefixIcon: const Icon(LucideIcons.building2, size: 18),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          validator: (v) =>
+                              v == null || v.trim().isEmpty ? 'Institute is required' : null,
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Year & Country
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 4,
+                              child: TextFormField(
+                                controller: yearController,
+                                keyboardType: TextInputType.number,
+                                decoration: InputDecoration(
+                                  labelText: 'Passing Year *',
+                                  hintText: 'e.g. 1996',
+                                  prefixIcon: const Icon(LucideIcons.calendar, size: 18),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                validator: (v) =>
+                                    v == null || v.trim().isEmpty ? 'Year is required' : null,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              flex: 5,
+                              child: TextFormField(
+                                controller: countryController,
+                                decoration: InputDecoration(
+                                  labelText: 'Country *',
+                                  hintText: 'e.g. Bangladesh',
+                                  prefixIcon: const Icon(LucideIcons.globe, size: 18),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                validator: (v) =>
+                                    v == null || v.trim().isEmpty ? 'Country is required' : null,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 22),
+
+                        // Save Button
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: isSubmitting
+                                ? null
+                                : () async {
+                                    if (!formKey.currentState!.validate()) return;
+                                    setSheetState(() => isSubmitting = true);
+
+                                    final docId = int.tryParse(profile.id) ?? 14;
+                                    final data = {
+                                      'doctor_id': docId,
+                                      'degree': degreeController.text.trim(),
+                                      'institute': instituteController.text.trim(),
+                                      'year': yearController.text.trim(),
+                                      'country': countryController.text.trim(),
+                                    };
+
+                                    final viewModel = context.read<DoctorProfileViewModel>();
+                                    final targetDoctorId = _resolveDoctorId();
+
+                                    bool success;
+                                    if (isEditing) {
+                                      success = await viewModel.updateDoctorEducation(
+                                        id: educationToEdit.id,
+                                        data: data,
+                                        doctorId: targetDoctorId,
+                                      );
+                                    } else {
+                                      success = await viewModel.addDoctorEducation(
+                                        data: data,
+                                        doctorId: targetDoctorId,
+                                      );
+                                    }
+
+                                    if (!sheetContext.mounted) return;
+                                    Navigator.pop(sheetContext);
+                                    if (!mounted) return;
+                                    if (success) {
+                                      AppSnackBar.showSuccess(
+                                        context,
+                                        message: isEditing
+                                            ? 'Qualification updated successfully!'
+                                            : 'Qualification added successfully!',
+                                      );
+                                    } else {
+                                      AppSnackBar.showError(
+                                        context,
+                                        message: viewModel.educationErrorMessage ??
+                                            'Operation failed',
+                                      );
+                                    }
+                                  },
+                            icon: isSubmitting
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Icon(isEditing ? LucideIcons.check : LucideIcons.plus,
+                                    size: 18, color: Colors.white),
+                            label: Text(
+                              isSubmitting
+                                  ? 'Saving...'
+                                  : (isEditing ? 'Update Qualification' : 'Add Qualification'),
+                              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primaryTeal,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _confirmDeleteEducation(BuildContext context, DoctorEducation edu) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        bool isDeleting = false;
+        return StatefulBuilder(
+          builder: (dialogCtx, setDialogState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: const Text('Delete Qualification'),
+              content: Text(
+                'Are you sure you want to remove ${edu.degree} (${edu.institute}) from your profile?',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isDeleting ? null : () => Navigator.pop(ctx),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: isDeleting
+                      ? null
+                      : () async {
+                          setDialogState(() => isDeleting = true);
+                          final viewModel = context.read<DoctorProfileViewModel>();
+                          final targetId = _resolveDoctorId();
+                          final success = await viewModel.deleteDoctorEducation(
+                            id: edu.id,
+                            doctorId: targetId,
+                          );
+
+                          if (!dialogCtx.mounted) return;
+                          Navigator.pop(ctx);
+                          if (!mounted) return;
+                          if (success) {
+                            AppSnackBar.showSuccess(
+                              context,
+                              message: 'Qualification deleted successfully',
+                            );
+                          } else {
+                            AppSnackBar.showError(
+                              context,
+                              message: viewModel.educationErrorMessage ??
+                                  'Failed to delete qualification',
+                            );
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.errorRed,
+                  ),
+                  child: isDeleting
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Delete', style: TextStyle(color: Colors.white)),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 
@@ -767,9 +1127,24 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
       context,
       title: 'Clinical Experience',
       icon: LucideIcons.building,
+      trailing: TextButton.icon(
+        onPressed: () => _showExperienceSheet(context, profile),
+        icon: const Icon(LucideIcons.plus, size: 14),
+        label: const Text(
+          'Add Experience',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+        ),
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.primaryTeal,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+      ),
       children: [
         if (hasExperiences)
-          ...profile.experiences.map((exp) => _experienceItem(exp))
+          ...profile.experiences
+              .map((exp) => _experienceItem(context, exp, profile))
         else
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -789,6 +1164,13 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                     ),
                   ),
                 ),
+                TextButton.icon(
+                  onPressed: () => _showExperienceSheet(context, profile),
+                  icon: const Icon(LucideIcons.plus, size: 13),
+                  label: const Text('Add Now',
+                      style: TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.bold)),
+                ),
               ],
             ),
           ),
@@ -796,7 +1178,11 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
     );
   }
 
-  Widget _experienceItem(DoctorExperience exp) {
+  Widget _experienceItem(
+    BuildContext context,
+    DoctorExperience exp,
+    DoctorProfile profile,
+  ) {
     final period = [
       if (exp.fromYear.isNotEmpty) exp.fromYear,
       if (exp.toYear.isNotEmpty) exp.toYear,
@@ -884,8 +1270,409 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
               ],
             ),
           ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(LucideIcons.edit3, size: 16),
+                color: AppColors.primaryTeal,
+                padding: const EdgeInsets.all(4),
+                constraints: const BoxConstraints(),
+                tooltip: 'Edit Experience',
+                onPressed: () => _showExperienceSheet(
+                  context,
+                  profile,
+                  experienceToEdit: exp,
+                ),
+              ),
+              const SizedBox(width: 6),
+              IconButton(
+                icon: const Icon(LucideIcons.trash2, size: 16),
+                color: AppColors.errorRed.withValues(alpha: 0.8),
+                padding: const EdgeInsets.all(4),
+                constraints: const BoxConstraints(),
+                tooltip: 'Delete Experience',
+                onPressed: () => _confirmDeleteExperience(context, exp),
+              ),
+            ],
+          ),
         ],
       ),
+    );
+  }
+
+  void _showExperienceSheet(
+    BuildContext context,
+    DoctorProfile profile, {
+    DoctorExperience? experienceToEdit,
+  }) {
+    final isEditing = experienceToEdit != null;
+    final formKey = GlobalKey<FormState>();
+
+    final hospitalController =
+        TextEditingController(text: experienceToEdit?.hospitalName ?? '');
+    final positionController =
+        TextEditingController(text: experienceToEdit?.position ?? '');
+    final fromYearController =
+        TextEditingController(text: experienceToEdit?.fromYear ?? '');
+    final toYearController =
+        TextEditingController(text: experienceToEdit?.toYear ?? '');
+    final descriptionController =
+        TextEditingController(text: experienceToEdit?.description ?? '');
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        bool isSubmitting = false;
+
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(ctx).viewInsets.bottom,
+              ),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                child: Form(
+                  key: formKey,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Colors.grey[300],
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryTeal
+                                    .withValues(alpha: 0.1),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                LucideIcons.briefcase,
+                                size: 20,
+                                color: AppColors.primaryTeal,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                isEditing
+                                    ? 'Edit Clinical Experience'
+                                    : 'Add Clinical Experience',
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primaryTeal,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(LucideIcons.x, size: 20),
+                              onPressed: () => Navigator.pop(sheetContext),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Hospital Name
+                        TextFormField(
+                          controller: hospitalController,
+                          decoration: InputDecoration(
+                            labelText: 'Hospital / Clinic / Institute *',
+                            hintText: 'e.g. Dhaka Medical College Hospital, BRDC',
+                            prefixIcon:
+                                const Icon(LucideIcons.building2, size: 18),
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                          ),
+                          validator: (v) => v == null || v.trim().isEmpty
+                              ? 'Hospital name is required'
+                              : null,
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Position
+                        TextFormField(
+                          controller: positionController,
+                          decoration: InputDecoration(
+                            labelText: 'Position / Designation *',
+                            hintText:
+                                'e.g. Consultant, Registrar, Resident Medical Officer',
+                            prefixIcon:
+                                const Icon(LucideIcons.briefcase, size: 18),
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                          ),
+                          validator: (v) => v == null || v.trim().isEmpty
+                              ? 'Position is required'
+                              : null,
+                        ),
+                        const SizedBox(height: 14),
+
+                        // From Year & To Year
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextFormField(
+                                controller: fromYearController,
+                                keyboardType: TextInputType.text,
+                                decoration: InputDecoration(
+                                  labelText: 'From Year *',
+                                  hintText: 'e.g. 1985',
+                                  prefixIcon:
+                                      const Icon(LucideIcons.calendar, size: 18),
+                                  border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12)),
+                                ),
+                                validator: (v) => v == null || v.trim().isEmpty
+                                    ? 'From year is required'
+                                    : null,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: TextFormField(
+                                controller: toYearController,
+                                keyboardType: TextInputType.text,
+                                decoration: InputDecoration(
+                                  labelText: 'To Year *',
+                                  hintText: 'e.g. 2025 or Present',
+                                  prefixIcon:
+                                      const Icon(LucideIcons.calendar, size: 18),
+                                  border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12)),
+                                ),
+                                validator: (v) => v == null || v.trim().isEmpty
+                                    ? 'To year is required'
+                                    : null,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Optional Description
+                        TextFormField(
+                          controller: descriptionController,
+                          maxLines: 2,
+                          decoration: InputDecoration(
+                            labelText:
+                                'Description / Responsibilities (Optional)',
+                            hintText:
+                                'Brief summary of clinical duties, department, etc.',
+                            prefixIcon:
+                                const Icon(LucideIcons.fileText, size: 18),
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+
+                        // Save Button
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: isSubmitting
+                                ? null
+                                : () async {
+                                    if (!formKey.currentState!.validate()) {
+                                      return;
+                                    }
+                                    setSheetState(() => isSubmitting = true);
+
+                                    final docId =
+                                        int.tryParse(profile.id) ?? 14;
+                                    final data = <String, dynamic>{
+                                      'doctor_id': docId,
+                                      'hospital_name':
+                                          hospitalController.text.trim(),
+                                      'position':
+                                          positionController.text.trim(),
+                                      'from_year':
+                                          fromYearController.text.trim(),
+                                      'to_year': toYearController.text.trim(),
+                                    };
+                                    if (descriptionController.text
+                                        .trim()
+                                        .isNotEmpty) {
+                                      data['description'] =
+                                          descriptionController.text.trim();
+                                    }
+
+                                    final viewModel = context
+                                        .read<DoctorProfileViewModel>();
+                                    final targetDoctorId = _resolveDoctorId();
+
+                                    bool success;
+                                    if (isEditing) {
+                                      success = await viewModel
+                                          .updateDoctorExperience(
+                                        id: experienceToEdit.id,
+                                        data: data,
+                                        doctorId: targetDoctorId,
+                                      );
+                                    } else {
+                                      success = await viewModel
+                                          .addDoctorExperience(
+                                        data: data,
+                                        doctorId: targetDoctorId,
+                                      );
+                                    }
+
+                                    if (!sheetContext.mounted) return;
+                                    Navigator.pop(sheetContext);
+                                    if (!mounted) return;
+                                    if (success) {
+                                      AppSnackBar.showSuccess(
+                                        context,
+                                        message: isEditing
+                                            ? 'Experience updated successfully!'
+                                            : 'Experience added successfully!',
+                                      );
+                                    } else {
+                                      AppSnackBar.showError(
+                                        context,
+                                        message: viewModel
+                                                .experienceErrorMessage ??
+                                            'Operation failed',
+                                      );
+                                    }
+                                  },
+                            icon: isSubmitting
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Icon(
+                                    isEditing
+                                        ? LucideIcons.check
+                                        : LucideIcons.plus,
+                                    size: 18,
+                                    color: Colors.white),
+                            label: Text(
+                              isSubmitting
+                                  ? 'Saving...'
+                                  : (isEditing
+                                      ? 'Update Experience'
+                                      : 'Add Experience'),
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primaryTeal,
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _confirmDeleteExperience(BuildContext context, DoctorExperience exp) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        bool isDeleting = false;
+        return StatefulBuilder(
+          builder: (dialogCtx, setDialogState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
+              title: const Text('Delete Experience'),
+              content: Text(
+                'Are you sure you want to remove ${exp.position} (${exp.hospitalName}) from your profile?',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isDeleting ? null : () => Navigator.pop(ctx),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: isDeleting
+                      ? null
+                      : () async {
+                          setDialogState(() => isDeleting = true);
+                          final viewModel =
+                              context.read<DoctorProfileViewModel>();
+                          final targetId = _resolveDoctorId();
+                          final success =
+                              await viewModel.deleteDoctorExperience(
+                            id: exp.id,
+                            doctorId: targetId,
+                          );
+
+                          if (!dialogCtx.mounted) return;
+                          Navigator.pop(ctx);
+                          if (!mounted) return;
+                          if (success) {
+                            AppSnackBar.showSuccess(
+                              context,
+                              message: 'Experience deleted successfully',
+                            );
+                          } else {
+                            AppSnackBar.showError(
+                              context,
+                              message: viewModel.experienceErrorMessage ??
+                                  'Failed to delete experience',
+                            );
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.errorRed,
+                  ),
+                  child: isDeleting
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Delete',
+                          style: TextStyle(color: Colors.white)),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 
@@ -999,6 +1786,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
     required String title,
     required IconData icon,
     required List<Widget> children,
+    Widget? trailing,
   }) {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -1021,14 +1809,17 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
             children: [
               Icon(icon, size: 18, color: AppColors.primaryTeal),
               const SizedBox(width: 8),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                  color: AppColors.primaryTeal,
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                    color: AppColors.primaryTeal,
+                  ),
                 ),
               ),
+              if (trailing != null) trailing,
             ],
           ),
           const SizedBox(height: 10),

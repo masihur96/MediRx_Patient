@@ -16,11 +16,23 @@ class DoctorProfileViewModel extends ChangeNotifier {
   bool _isLoadingSpecialties = false;
   bool get isLoadingSpecialties => _isLoadingSpecialties;
 
+  bool _isModifyingEducation = false;
+  bool get isModifyingEducation => _isModifyingEducation;
+
+  bool _isModifyingExperience = false;
+  bool get isModifyingExperience => _isModifyingExperience;
+
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
 
   String? _updateErrorMessage;
   String? get updateErrorMessage => _updateErrorMessage;
+
+  String? _educationErrorMessage;
+  String? get educationErrorMessage => _educationErrorMessage;
+
+  String? _experienceErrorMessage;
+  String? get experienceErrorMessage => _experienceErrorMessage;
 
   DoctorProfile? _doctorProfile;
   DoctorProfile? get doctorProfile => _doctorProfile;
@@ -103,9 +115,151 @@ class DoctorProfileViewModel extends ChangeNotifier {
     }
   }
 
+  Future<bool> addDoctorEducation({
+    required Map<String, dynamic> data,
+    required String doctorId,
+    String? token,
+  }) async {
+    _isModifyingEducation = true;
+    _educationErrorMessage = null;
+    notifyListeners();
+
+    final result = await _repository.addEducation(data, token: token);
+    _isModifyingEducation = false;
+
+    if (result.isSuccess) {
+      _educationErrorMessage = null;
+      await fetchDoctorProfile(doctorId: doctorId, showLoading: false);
+      return true;
+    } else {
+      _educationErrorMessage = result.error ?? 'Failed to add education';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> updateDoctorEducation({
+    required dynamic id,
+    required Map<String, dynamic> data,
+    required String doctorId,
+    String? token,
+  }) async {
+    _isModifyingEducation = true;
+    _educationErrorMessage = null;
+    notifyListeners();
+
+    final result = await _repository.updateEducation(id, data, token: token);
+    _isModifyingEducation = false;
+
+    if (result.isSuccess) {
+      _educationErrorMessage = null;
+      await fetchDoctorProfile(doctorId: doctorId, showLoading: false);
+      return true;
+    } else {
+      _educationErrorMessage = result.error ?? 'Failed to update education';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> deleteDoctorEducation({
+    required dynamic id,
+    required String doctorId,
+    String? token,
+  }) async {
+    _isModifyingEducation = true;
+    _educationErrorMessage = null;
+    notifyListeners();
+
+    final result = await _repository.deleteEducation(id, token: token);
+    _isModifyingEducation = false;
+
+    if (result.isSuccess) {
+      _educationErrorMessage = null;
+      await fetchDoctorProfile(doctorId: doctorId, showLoading: false);
+      return true;
+    } else {
+      _educationErrorMessage = result.error ?? 'Failed to delete education';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> addDoctorExperience({
+    required Map<String, dynamic> data,
+    required String doctorId,
+    String? token,
+  }) async {
+    _isModifyingExperience = true;
+    _experienceErrorMessage = null;
+    notifyListeners();
+
+    final result = await _repository.addExperience(data, token: token);
+    _isModifyingExperience = false;
+
+    if (result.isSuccess) {
+      _experienceErrorMessage = null;
+      await fetchDoctorProfile(doctorId: doctorId, showLoading: false);
+      return true;
+    } else {
+      _experienceErrorMessage = result.error ?? 'Failed to add experience';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> updateDoctorExperience({
+    required dynamic id,
+    required Map<String, dynamic> data,
+    required String doctorId,
+    String? token,
+  }) async {
+    _isModifyingExperience = true;
+    _experienceErrorMessage = null;
+    notifyListeners();
+
+    final result = await _repository.updateExperience(id, data, token: token);
+    _isModifyingExperience = false;
+
+    if (result.isSuccess) {
+      _experienceErrorMessage = null;
+      await fetchDoctorProfile(doctorId: doctorId, showLoading: false);
+      return true;
+    } else {
+      _experienceErrorMessage = result.error ?? 'Failed to update experience';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> deleteDoctorExperience({
+    required dynamic id,
+    required String doctorId,
+    String? token,
+  }) async {
+    _isModifyingExperience = true;
+    _experienceErrorMessage = null;
+    notifyListeners();
+
+    final result = await _repository.deleteExperience(id, token: token);
+    _isModifyingExperience = false;
+
+    if (result.isSuccess) {
+      _experienceErrorMessage = null;
+      await fetchDoctorProfile(doctorId: doctorId, showLoading: false);
+      return true;
+    } else {
+      _experienceErrorMessage = result.error ?? 'Failed to delete experience';
+      notifyListeners();
+      return false;
+    }
+  }
+
   void clearError() {
     _errorMessage = null;
     _updateErrorMessage = null;
+    _educationErrorMessage = null;
+    _experienceErrorMessage = null;
     notifyListeners();
   }
 }

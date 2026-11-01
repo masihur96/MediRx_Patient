@@ -7,6 +7,8 @@ import 'package:medirx_patient/features/doctor/presentation/viewmodels/doctor_pr
 class MockDoctorRepository implements DoctorRepository {
   DoctorProfile? profileToReturn;
   String? errorToReturn;
+  DoctorEducation? educationToReturn;
+  DoctorExperience? experienceToReturn;
 
   @override
   Future<Result<DoctorProfile>> getDoctorDetails(String doctorId, {String? token}) async {
@@ -44,6 +46,74 @@ class MockDoctorRepository implements DoctorRepository {
         ]
       }
     ]);
+  }
+
+  @override
+  Future<Result<DoctorEducation>> addEducation(
+    Map<String, dynamic> data, {
+    String? token,
+  }) async {
+    if (errorToReturn != null) {
+      return Error(errorToReturn!);
+    }
+    return Success(educationToReturn ?? DoctorEducation.fromJson(data));
+  }
+
+  @override
+  Future<Result<dynamic>> updateEducation(
+    dynamic id,
+    Map<String, dynamic> data, {
+    String? token,
+  }) async {
+    if (errorToReturn != null) {
+      return Error(errorToReturn!);
+    }
+    return Success(data);
+  }
+
+  @override
+  Future<Result<bool>> deleteEducation(
+    dynamic id, {
+    String? token,
+  }) async {
+    if (errorToReturn != null) {
+      return Error(errorToReturn!);
+    }
+    return const Success(true);
+  }
+
+  @override
+  Future<Result<DoctorExperience>> addExperience(
+    Map<String, dynamic> data, {
+    String? token,
+  }) async {
+    if (errorToReturn != null) {
+      return Error(errorToReturn!);
+    }
+    return Success(experienceToReturn ?? DoctorExperience.fromJson(data));
+  }
+
+  @override
+  Future<Result<dynamic>> updateExperience(
+    dynamic id,
+    Map<String, dynamic> data, {
+    String? token,
+  }) async {
+    if (errorToReturn != null) {
+      return Error(errorToReturn!);
+    }
+    return Success(data);
+  }
+
+  @override
+  Future<Result<bool>> deleteExperience(
+    dynamic id, {
+    String? token,
+  }) async {
+    if (errorToReturn != null) {
+      return Error(errorToReturn!);
+    }
+    return const Success(true);
   }
 }
 
@@ -124,9 +194,18 @@ void main() {
           "twitter": "https://twitter.com/doctor"
         },
         "featured": false,
-        "educations": [],
+        "educations": [
+          {
+            "id": 24,
+            "doctor_id": 14,
+            "degree": "MBBS",
+            "institute": "Dhaka Medical College",
+            "year": "1996",
+            "country": "Bangladesh"
+          }
+        ],
         "experiences": [],
-        "profile_image": null,
+        "profile_image": "profiles/photo.jpg",
         "doctorreviews": [],
         "average_rating": 0,
         "review_count": 0,
@@ -148,68 +227,278 @@ void main() {
       expect(profile.social?.facebook, 'https://facebook.com/doctor');
       expect(profile.social?.linkedin, 'https://linkedin.com/in/doctor');
       expect(profile.social?.twitter, 'https://twitter.com/doctor');
+      expect(profile.educations.length, 1);
+      expect(profile.educations.first.id, 24);
+      expect(profile.educations.first.year, '1996');
     });
   });
 
-  group('DoctorProfileViewModel updateDoctorProfile', () {
-    test('updates doctor profile successfully', () async {
+  group('DoctorProfileViewModel Education CRUD', () {
+    test('adds education successfully', () async {
       final mockRepo = MockDoctorRepository();
       mockRepo.profileToReturn = const DoctorProfile(
         id: '14',
         name: 'Haydar Ali',
-        qualification: 'MBBS, FCPS (Medicine), MD (Cardiology)',
+        qualification: 'MBBS',
         specialization: 'Cardiology',
         regNo: 'A-12345',
         hospital: 'Dhaka Medical College Hospital',
         experience: '10 Years',
-        experienceYears: 10,
         rating: 5.0,
         totalPatients: 100,
         phone: '01714774003',
         email: 'haydar@gmail.com',
-        bio: 'Experienced cardiologist',
+        bio: 'Cardiologist',
+        educations: [
+          DoctorEducation(
+            id: 24,
+            degree: 'MBBS',
+            institute: 'Dhaka Medical College',
+            year: '1985',
+            country: 'Bangladesh',
+          ),
+        ],
       );
 
       final viewModel = DoctorProfileViewModel(mockRepo);
 
-      final success = await viewModel.updateDoctorProfile(
+      final success = await viewModel.addDoctorEducation(
         doctorId: '38',
         data: {
-          'phone': '01714774003',
-          'gender': 'male',
-          'dob': '1985-05-15',
-          'specialization': 'Cardiology',
-          'working_institute': 'Dhaka Medical College Hospital',
-          'designation': 'Consultant Cardiologist',
-          'qualification': 'MBBS, FCPS (Medicine), MD (Cardiology)',
-          'registration_no': 'A-12345',
-          'experience_years': '10',
-          'bio': 'Experienced cardiologist specializing in cardiovascular diseases.',
-          'specialization_ids': ['50', '48'],
+          'doctor_id': 14,
+          'degree': 'MBBS',
+          'institute': 'Dhaka Medical College',
+          'year': '1985',
+          'country': 'Bangladesh',
         },
       );
 
       expect(success, true);
-      expect(viewModel.isUpdating, false);
-      expect(viewModel.updateErrorMessage, isNull);
-      expect(viewModel.doctorProfile?.phone, '01714774003');
-      expect(viewModel.doctorProfile?.regNo, 'A-12345');
+      expect(viewModel.isModifyingEducation, false);
+      expect(viewModel.educationErrorMessage, isNull);
+      expect(viewModel.doctorProfile?.educations.first.degree, 'MBBS');
     });
 
-    test('handles update failure gracefully', () async {
+    test('updates education successfully', () async {
       final mockRepo = MockDoctorRepository();
-      mockRepo.errorToReturn = 'Validation error occurred';
+      mockRepo.profileToReturn = const DoctorProfile(
+        id: '14',
+        name: 'Haydar Ali',
+        qualification: 'MBBS',
+        specialization: 'Cardiology',
+        regNo: 'A-12345',
+        hospital: 'Dhaka Medical College Hospital',
+        experience: '10 Years',
+        rating: 5.0,
+        totalPatients: 100,
+        phone: '01714774003',
+        email: 'haydar@gmail.com',
+        bio: 'Cardiologist',
+        educations: [
+          DoctorEducation(
+            id: 24,
+            degree: 'MBBS',
+            institute: 'Dhaka Medical College',
+            year: '1996',
+            country: 'Bangladesh',
+          ),
+        ],
+      );
 
       final viewModel = DoctorProfileViewModel(mockRepo);
 
-      final success = await viewModel.updateDoctorProfile(
+      final success = await viewModel.updateDoctorEducation(
+        id: 24,
         doctorId: '38',
-        data: {},
+        data: {
+          'doctor_id': 14,
+          'degree': 'MBBS',
+          'institute': 'Dhaka Medical College',
+          'year': '1996',
+          'country': 'Bangladesh',
+        },
+      );
+
+      expect(success, true);
+      expect(viewModel.isModifyingEducation, false);
+      expect(viewModel.doctorProfile?.educations.first.year, '1996');
+    });
+
+    test('deletes education successfully', () async {
+      final mockRepo = MockDoctorRepository();
+      mockRepo.profileToReturn = const DoctorProfile(
+        id: '14',
+        name: 'Haydar Ali',
+        qualification: 'MBBS',
+        specialization: 'Cardiology',
+        regNo: 'A-12345',
+        hospital: 'Dhaka Medical College Hospital',
+        experience: '10 Years',
+        rating: 5.0,
+        totalPatients: 100,
+        phone: '01714774003',
+        email: 'haydar@gmail.com',
+        bio: 'Cardiologist',
+        educations: [],
+      );
+
+      final viewModel = DoctorProfileViewModel(mockRepo);
+
+      final success = await viewModel.deleteDoctorEducation(
+        id: 24,
+        doctorId: '38',
+      );
+
+      expect(success, true);
+      expect(viewModel.isModifyingEducation, false);
+      expect(viewModel.doctorProfile?.educations, isEmpty);
+    });
+  });
+
+  group('DoctorProfileViewModel Experience CRUD', () {
+    test('adds experience successfully', () async {
+      final mockRepo = MockDoctorRepository();
+      mockRepo.profileToReturn = const DoctorProfile(
+        id: '14',
+        name: 'Haydar Ali',
+        qualification: 'MBBS',
+        specialization: 'Cardiology',
+        regNo: 'A-12345',
+        hospital: 'BRDC',
+        experience: '10 Years',
+        rating: 5.0,
+        totalPatients: 100,
+        phone: '01714774003',
+        email: 'haydar@gmail.com',
+        bio: 'Cardiologist',
+        experiences: [
+          DoctorExperience(
+            id: 12,
+            doctorId: 14,
+            hospitalName: 'BRDC',
+            position: 'Consultant',
+            fromYear: '1985',
+            toYear: '2025',
+          ),
+        ],
+      );
+
+      final viewModel = DoctorProfileViewModel(mockRepo);
+
+      final success = await viewModel.addDoctorExperience(
+        doctorId: '38',
+        data: {
+          'doctor_id': 14,
+          'hospital_name': 'BRDC',
+          'position': 'Consultant',
+          'from_year': '1985',
+          'to_year': '2025',
+        },
+      );
+
+      expect(success, true);
+      expect(viewModel.isModifyingExperience, false);
+      expect(viewModel.experienceErrorMessage, isNull);
+      expect(viewModel.doctorProfile?.experiences.first.hospitalName, 'BRDC');
+      expect(viewModel.doctorProfile?.experiences.first.position, 'Consultant');
+    });
+
+    test('updates experience successfully', () async {
+      final mockRepo = MockDoctorRepository();
+      mockRepo.profileToReturn = const DoctorProfile(
+        id: '14',
+        name: 'Haydar Ali',
+        qualification: 'MBBS',
+        specialization: 'Cardiology',
+        regNo: 'A-12345',
+        hospital: 'BRDC',
+        experience: '10 Years',
+        rating: 5.0,
+        totalPatients: 100,
+        phone: '01714774003',
+        email: 'haydar@gmail.com',
+        bio: 'Cardiologist',
+        experiences: [
+          DoctorExperience(
+            id: 12,
+            doctorId: 14,
+            hospitalName: 'BRDC Hospital',
+            position: 'Senior Consultant',
+            fromYear: '1990',
+            toYear: '2025',
+          ),
+        ],
+      );
+
+      final viewModel = DoctorProfileViewModel(mockRepo);
+
+      final success = await viewModel.updateDoctorExperience(
+        id: 12,
+        doctorId: '38',
+        data: {
+          'doctor_id': 14,
+          'hospital_name': 'BRDC Hospital',
+          'position': 'Senior Consultant',
+          'from_year': '1990',
+          'to_year': '2025',
+        },
+      );
+
+      expect(success, true);
+      expect(viewModel.isModifyingExperience, false);
+      expect(viewModel.doctorProfile?.experiences.first.position, 'Senior Consultant');
+    });
+
+    test('deletes experience successfully', () async {
+      final mockRepo = MockDoctorRepository();
+      mockRepo.profileToReturn = const DoctorProfile(
+        id: '14',
+        name: 'Haydar Ali',
+        qualification: 'MBBS',
+        specialization: 'Cardiology',
+        regNo: 'A-12345',
+        hospital: 'BRDC',
+        experience: '10 Years',
+        rating: 5.0,
+        totalPatients: 100,
+        phone: '01714774003',
+        email: 'haydar@gmail.com',
+        bio: 'Cardiologist',
+        experiences: [],
+      );
+
+      final viewModel = DoctorProfileViewModel(mockRepo);
+
+      final success = await viewModel.deleteDoctorExperience(
+        id: 12,
+        doctorId: '38',
+      );
+
+      expect(success, true);
+      expect(viewModel.isModifyingExperience, false);
+      expect(viewModel.doctorProfile?.experiences, isEmpty);
+    });
+
+    test('handles experience failure gracefully', () async {
+      final mockRepo = MockDoctorRepository();
+      mockRepo.errorToReturn = 'Failed to connect to experience service';
+
+      final viewModel = DoctorProfileViewModel(mockRepo);
+
+      final success = await viewModel.addDoctorExperience(
+        doctorId: '38',
+        data: {
+          'doctor_id': 14,
+          'hospital_name': 'BRDC',
+          'position': 'Consultant',
+          'from_year': '1985',
+          'to_year': '2025',
+        },
       );
 
       expect(success, false);
-      expect(viewModel.isUpdating, false);
-      expect(viewModel.updateErrorMessage, 'Validation error occurred');
+      expect(viewModel.isModifyingExperience, false);
+      expect(viewModel.experienceErrorMessage, 'Failed to connect to experience service');
     });
   });
 }

@@ -11,4 +11,30 @@ abstract class DoctorRepository {
     String? imagePath,
   });
   Future<Result<List<Map<String, dynamic>>>> getSpecialties({String? token});
+  Future<Result<DoctorEducation>> addEducation(
+    Map<String, dynamic> data, {
+    String? token,
+  });
+  Future<Result<dynamic>> updateEducation(
+    dynamic id,
+    Map<String, dynamic> data, {
+    String? token,
+  });
+  Future<Result<bool>> deleteEducation(
+    dynamic id, {
+    String? token,
+  });
+  Future<Result<DoctorExperience>> addExperience(
+    Map<String, dynamic> data, {
+    String? token,
+  });
+  Future<Result<dynamic>> updateExperience(
+    dynamic id,
+    Map<String, dynamic> data, {
+    String? token,
+  });
+  Future<Result<bool>> deleteExperience(
+    dynamic id, {
+    String? token,
+  });
 }

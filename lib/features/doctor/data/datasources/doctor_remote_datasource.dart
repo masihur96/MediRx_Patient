@@ -14,6 +14,32 @@ abstract class DoctorRemoteDataSource {
     String? imagePath,
   });
   Future<List<dynamic>> getMedicalSpecialties({String? token});
+  Future<Map<String, dynamic>> addDoctorEducation(
+    Map<String, dynamic> data, {
+    String? token,
+  });
+  Future<Map<String, dynamic>> updateDoctorEducation(
+    dynamic id,
+    Map<String, dynamic> data, {
+    String? token,
+  });
+  Future<Map<String, dynamic>> deleteDoctorEducation(
+    dynamic id, {
+    String? token,
+  });
+  Future<Map<String, dynamic>> addDoctorExperience(
+    Map<String, dynamic> data, {
+    String? token,
+  });
+  Future<Map<String, dynamic>> updateDoctorExperience(
+    dynamic id,
+    Map<String, dynamic> data, {
+    String? token,
+  });
+  Future<Map<String, dynamic>> deleteDoctorExperience(
+    dynamic id, {
+    String? token,
+  });
 }
 
 class DoctorRemoteDataSourceImpl implements DoctorRemoteDataSource {
@@ -21,7 +47,7 @@ class DoctorRemoteDataSourceImpl implements DoctorRemoteDataSource {
 
   // Fallback JWT provided for Doctor credentials
   static const String fallbackDoctorToken =
-      'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL21lZGlyeC51bmlwZXhlbC5vcmcvYXBpL3YxL2F1dGgvbG9naW4iLCJpYXQiOjE3OTM0NjYzODEsImV4cCI6MTc5MzQ2OTk4MSwibmJmIjoxNzkzNDY2MzgxLCJqdGkiOiJMN2FuQkRadGUxa2FlWElhIiwic3ViIjoiMzgiLCJwcnYiOiIyM2JkNWM4OTQ5ZjYwMGFkYjM5ZTcwMWM0MDA4NzJkYjdhNTk3NmY3In0.cZMnfa1TiNHhnnhhrQ6bumFmS50CWpe6WTVGTuBUizs';
+      'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL21lZGlyeC51bmlwZXhlbC5vcmcvYXBpL3YxL2F1dGgvbG9naW4iLCJpYXQiOjE3OTM0OTA2NjMsImV4cCI6MTc5MzQ5NDI2MywibmJmIjoxNzkzNDkwNjYzLCJqdGkiOiJsQ3dBZ0wyd0hJQVJsSWZIIiwic3ViIjoiMzgiLCJwcnYiOiIyM2JkNWM4OTQ5ZjYwMGFkYjM5ZTcwMWM0MDA4NzJkYjdhNTk3NmY3In0.ClwK8YIGHHW_P4AZY-kpu06smvVGEqO2yR2gBZyLEl4';
 
   DoctorRemoteDataSourceImpl(this._dataProvider);
 
@@ -164,5 +190,149 @@ class DoctorRemoteDataSourceImpl implements DoctorRemoteDataSource {
     if (data is Map && data['data'] is List) return data['data'] as List;
     if (data is List) return data;
     return [];
+  }
+
+  @override
+  Future<Map<String, dynamic>> addDoctorEducation(
+    Map<String, dynamic> data, {
+    String? token,
+  }) async {
+    final activeToken = (token != null && token.isNotEmpty)
+        ? token
+        : ((await StorageService.getToken()) ?? fallbackDoctorToken);
+
+    final response = await _dataProvider.post(
+      APIPath.doctorEducation,
+      data: data,
+      options: Options(
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $activeToken',
+        },
+      ),
+    );
+
+    return response.data as Map<String, dynamic>;
+  }
+
+  @override
+  Future<Map<String, dynamic>> updateDoctorEducation(
+    dynamic id,
+    Map<String, dynamic> data, {
+    String? token,
+  }) async {
+    final activeToken = (token != null && token.isNotEmpty)
+        ? token
+        : ((await StorageService.getToken()) ?? fallbackDoctorToken);
+
+    final response = await _dataProvider.patch(
+      APIPath.doctorEducationDetail(id),
+      data: data,
+      options: Options(
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $activeToken',
+        },
+      ),
+    );
+
+    return response.data as Map<String, dynamic>;
+  }
+
+  @override
+  Future<Map<String, dynamic>> deleteDoctorEducation(
+    dynamic id, {
+    String? token,
+  }) async {
+    final activeToken = (token != null && token.isNotEmpty)
+        ? token
+        : ((await StorageService.getToken()) ?? fallbackDoctorToken);
+
+    final response = await _dataProvider.delete(
+      APIPath.doctorEducationDetail(id),
+      options: Options(
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $activeToken',
+        },
+      ),
+    );
+
+    return response.data as Map<String, dynamic>;
+  }
+
+  @override
+  Future<Map<String, dynamic>> addDoctorExperience(
+    Map<String, dynamic> data, {
+    String? token,
+  }) async {
+    final activeToken = (token != null && token.isNotEmpty)
+        ? token
+        : ((await StorageService.getToken()) ?? fallbackDoctorToken);
+
+    final response = await _dataProvider.post(
+      APIPath.doctorExperience,
+      data: data,
+      options: Options(
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $activeToken',
+        },
+      ),
+    );
+
+    return response.data as Map<String, dynamic>;
+  }
+
+  @override
+  Future<Map<String, dynamic>> updateDoctorExperience(
+    dynamic id,
+    Map<String, dynamic> data, {
+    String? token,
+  }) async {
+    final activeToken = (token != null && token.isNotEmpty)
+        ? token
+        : ((await StorageService.getToken()) ?? fallbackDoctorToken);
+
+    final response = await _dataProvider.patch(
+      APIPath.doctorExperienceDetail(id),
+      data: data,
+      options: Options(
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $activeToken',
+        },
+      ),
+    );
+
+    return response.data as Map<String, dynamic>;
+  }
+
+  @override
+  Future<Map<String, dynamic>> deleteDoctorExperience(
+    dynamic id, {
+    String? token,
+  }) async {
+    final activeToken = (token != null && token.isNotEmpty)
+        ? token
+        : ((await StorageService.getToken()) ?? fallbackDoctorToken);
+
+    final response = await _dataProvider.delete(
+      APIPath.doctorExperienceDetail(id),
+      options: Options(
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $activeToken',
+        },
+      ),
+    );
+
+    return response.data as Map<String, dynamic>;
   }
 }

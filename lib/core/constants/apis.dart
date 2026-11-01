@@ -76,6 +76,10 @@ class APIPath {
   // Doctors & Specialties
   static const String doctors = '$baseUrl/doctors';
   static String doctorDetail(dynamic id) => '$baseUrl/doctors/$id';
+  static const String doctorEducation = '$baseUrl/doctors/education';
+  static String doctorEducationDetail(dynamic id) => '$baseUrl/doctors/education/$id';
+  static const String doctorExperience = '$baseUrl/doctors/experience';
+  static String doctorExperienceDetail(dynamic id) => '$baseUrl/doctors/experience/$id';
   static const String medicalSpecialties = '$baseUrl/medical-specialties';
   static const String doctorRatings = '$baseUrl/doctor-ratings';
 
