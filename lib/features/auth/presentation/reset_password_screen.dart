@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/logo_widget.dart';
+import '../../../shared/widgets/app_snackbar.dart';
 import 'login_screen.dart';
+import 'viewmodels/auth_viewmodel.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   final String identifier;
   final bool isEmail;
+  final String otpCode;
 
   const ResetPasswordScreen({
     super.key,
     required this.identifier,
     required this.isEmail,
+    required this.otpCode,
   });
 
   @override
@@ -128,13 +133,31 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
   Future<void> _resetPassword() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(seconds: 2));
+
+    final authViewModel = context.read<AuthViewModel>();
+    final success = await authViewModel.resetPassword(
+      email: widget.identifier,
+      otpCode: widget.otpCode,
+      password: _newPasswordController.text,
+      passwordConfirmation: _confirmPasswordController.text,
+    );
+
     if (!mounted) return;
-    setState(() {
-      _isLoading = false;
-      _isSuccess = true;
-    });
-    _scaleController.forward().then((_) => _checkController.forward());
+
+    if (success) {
+      setState(() {
+        _isLoading = false;
+        _isSuccess = true;
+      });
+      _scaleController.forward().then((_) => _checkController.forward());
+    } else {
+      setState(() => _isLoading = false);
+      AppSnackBar.showError(
+        context,
+        message: authViewModel.errorMessage ??
+            'Failed to reset password. Please try again.',
+      );
+    }
   }
 
   InputDecoration _inputDecor({

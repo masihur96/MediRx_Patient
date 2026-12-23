@@ -181,6 +181,91 @@ class AuthViewModel extends ChangeNotifier {
     }
   }
 
+  Future<bool> sendPasswordOtp({required String email}) async {
+    _setLoading(true);
+    _errorMessage = null;
+    _successMessage = null;
+
+    final result = await _authRepository.sendPasswordOtp(email: email);
+
+    _setLoading(false);
+
+    if (result.isSuccess) {
+      _successMessage = result.data;
+      notifyListeners();
+      return true;
+    } else {
+      _errorMessage = result.error;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> verifyPasswordOtp({
+    required String email,
+    required String otpCode,
+  }) async {
+    _setLoading(true);
+    _errorMessage = null;
+    _successMessage = null;
+
+    final result = await _authRepository.verifyOtp(
+      email: email,
+      otpCode: otpCode,
+    );
+
+    _setLoading(false);
+
+    if (result.isSuccess) {
+      _successMessage = result.data;
+      notifyListeners();
+      return true;
+    } else {
+      _errorMessage = result.error;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> resetPassword({
+    required String email,
+    required String otpCode,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    _setLoading(true);
+    _errorMessage = null;
+    _successMessage = null;
+
+    final result = await _authRepository.resetPassword(
+      email: email,
+      otpCode: otpCode,
+      password: password,
+      passwordConfirmation: passwordConfirmation,
+    );
+
+    _setLoading(false);
+
+    if (result.isSuccess) {
+      _successMessage = result.data;
+      notifyListeners();
+      return true;
+    } else {
+      _errorMessage = result.error;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> saveDeviceToken({required String token}) async {
+    if (token.trim().isEmpty) return false;
+    final result = await _authRepository.saveDeviceToken(token: token.trim());
+    if (!result.isSuccess) {
+      _errorMessage = result.error;
+    }
+    return result.isSuccess;
+  }
+
   Future<void> logout() async {
     _setLoading(true);
     await _logoutUseCase(const NoParams());

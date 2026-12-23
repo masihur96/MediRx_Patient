@@ -47,14 +47,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     setState(() => _isLoading = true);
 
     final authViewModel = context.read<AuthViewModel>();
-    final success = await authViewModel.forgotPassword(email: email);
+    final success = await authViewModel.sendPasswordOtp(email: email);
 
     if (!mounted) return;
     setState(() => _isLoading = false);
 
     if (success) {
       final msg = authViewModel.successMessage ??
-          'We have emailed your password reset link!';
+          'Verification code sent to your email!';
       AppSnackBar.showSuccess(context, message: msg);
 
       Navigator.of(context).push(
@@ -74,6 +74,29 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           transitionDuration: const Duration(milliseconds: 350),
         ),
       );
+    } else {
+      final errorMsg = authViewModel.errorMessage ??
+          "We can't find a user with that email address.";
+      AppSnackBar.showError(context, message: errorMsg);
+    }
+  }
+
+  Future<void> _sendResetLink() async {
+    if (!_formKey.currentState!.validate()) return;
+    final email = _identifierController.text.trim();
+
+    setState(() => _isLoading = true);
+
+    final authViewModel = context.read<AuthViewModel>();
+    final success = await authViewModel.forgotPassword(email: email);
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (success) {
+      final msg = authViewModel.successMessage ??
+          'We have emailed your password reset link!';
+      AppSnackBar.showSuccess(context, message: msg);
     } else {
       final errorMsg = authViewModel.errorMessage ??
           "We can't find a user with that email address.";
@@ -109,7 +132,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const MediRxLogo(size: 90, showText: false),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 12),
+
+                  TextButton(
+                    onPressed: _isLoading ? null : _sendResetLink,
+                    child: const Text(
+                      'Or send a password reset link via email',
+                      style: TextStyle(
+                        color: AppColors.primaryTeal,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
 
                   // Lock icon badge
                   Container(
@@ -228,7 +264,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 12),
+
+                  TextButton(
+                    onPressed: _isLoading ? null : _sendResetLink,
+                    child: const Text(
+                      'Or send a password reset link via email',
+                      style: TextStyle(
+                        color: AppColors.primaryTeal,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
 
                   // Back to login
                   Row(

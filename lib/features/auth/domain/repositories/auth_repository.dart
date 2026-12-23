@@ -27,16 +27,21 @@ abstract class AuthRepository {
 
   Future<Result<String>> forgotPassword({required String email});
 
-  Future<Result<bool>> verifyOtp({
+  Future<Result<String>> sendPasswordOtp({required String email});
+
+  Future<Result<String>> verifyOtp({
     required String email,
-    required String otp,
+    required String otpCode,
   });
 
-  Future<Result<bool>> resetPassword({
+  Future<Result<String>> resetPassword({
     required String email,
-    required String newPassword,
-    required String otp,
+    required String otpCode,
+    required String password,
+    required String passwordConfirmation,
   });
+
+  Future<Result<bool>> saveDeviceToken({required String token});
 
   Future<UserEntity?> getCurrentUser();
 }

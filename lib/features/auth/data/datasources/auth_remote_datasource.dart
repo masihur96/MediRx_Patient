@@ -28,16 +28,21 @@ abstract class AuthRemoteDataSource {
 
   Future<Map<String, dynamic>> forgotPassword({required String email});
 
-  Future<void> verifyOtp({
+  Future<Map<String, dynamic>> sendPasswordOtp({required String email});
+
+  Future<Map<String, dynamic>> verifyOtp({
     required String email,
-    required String otp,
+    required String otpCode,
   });
 
-  Future<void> resetPassword({
+  Future<Map<String, dynamic>> resetPassword({
     required String email,
-    required String newPassword,
-    required String otp,
+    required String otpCode,
+    required String password,
+    required String passwordConfirmation,
   });
+
+  Future<Map<String, dynamic>> saveDeviceToken({required String token});
 
   Future<bool> checkIsPatient();
 }
@@ -146,34 +151,66 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       APIPath.forgotPassword,
       data: {'email': email},
     );
-    return response.data as Map<String, dynamic>;
+    return response.data is Map<String, dynamic>
+        ? response.data as Map<String, dynamic>
+        : <String, dynamic>{};
   }
 
   @override
-  Future<void> verifyOtp({
-    required String email,
-    required String otp,
-  }) async {
-    await _dataProvider.post(
-      APIPath.verifyOtp,
-      data: {'email': email, 'otp': otp},
+  Future<Map<String, dynamic>> sendPasswordOtp({required String email}) async {
+    final response = await _dataProvider.post(
+      APIPath.sendPasswordOtp,
+      data: {'email': email},
     );
+    return response.data is Map<String, dynamic>
+        ? response.data as Map<String, dynamic>
+        : <String, dynamic>{};
   }
 
   @override
-  Future<void> resetPassword({
+  Future<Map<String, dynamic>> verifyOtp({
     required String email,
-    required String newPassword,
-    required String otp,
+    required String otpCode,
   }) async {
-    await _dataProvider.post(
+    final response = await _dataProvider.post(
+      APIPath.verifyOtp,
+      data: {'email': email, 'otp_code': otpCode},
+    );
+    return response.data is Map<String, dynamic>
+        ? response.data as Map<String, dynamic>
+        : <String, dynamic>{};
+  }
+
+  @override
+  Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String otpCode,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    final response = await _dataProvider.post(
       APIPath.resetPassword,
       data: {
+        'otp_code': otpCode,
         'email': email,
-        'newPassword': newPassword,
-        'otp': otp,
+        'password': password,
+        'password_confirmation': passwordConfirmation,
       },
     );
+    return response.data is Map<String, dynamic>
+        ? response.data as Map<String, dynamic>
+        : <String, dynamic>{};
+  }
+
+  @override
+  Future<Map<String, dynamic>> saveDeviceToken({required String token}) async {
+    final response = await _dataProvider.post(
+      APIPath.deviceToken,
+      data: {'token': token},
+    );
+    return response.data is Map<String, dynamic>
+        ? response.data as Map<String, dynamic>
+        : <String, dynamic>{};
   }
 
   @override

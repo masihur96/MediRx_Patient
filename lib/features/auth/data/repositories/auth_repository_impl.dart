@@ -304,13 +304,18 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Result<bool>> verifyOtp({
-    required String email,
-    required String otp,
-  }) async {
+  Future<Result<String>> sendPasswordOtp({required String email}) async {
     try {
-      await _remoteDataSource.verifyOtp(email: email, otp: otp);
-      return const Success(true);
+      final response = await _remoteDataSource.sendPasswordOtp(email: email);
+      if (response['success'] == false) {
+        return Error(
+          response['message']?.toString() ?? 'Failed to send OTP code',
+          statusCode: response['code'] is int ? response['code'] as int : 400,
+        );
+      }
+      final message = response['message']?.toString() ??
+          'Verification code sent to your email!';
+      return Success(message);
     } on AppException catch (e) {
       return Error(e.message, statusCode: e.statusCode ?? 400);
     } catch (e) {
@@ -319,17 +324,71 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Result<bool>> resetPassword({
+  Future<Result<String>> verifyOtp({
     required String email,
-    required String newPassword,
-    required String otp,
+    required String otpCode,
   }) async {
     try {
-      await _remoteDataSource.resetPassword(
+      final response = await _remoteDataSource.verifyOtp(
         email: email,
-        newPassword: newPassword,
-        otp: otp,
+        otpCode: otpCode,
       );
+      if (response['success'] == false) {
+        return Error(
+          response['message']?.toString() ?? 'Invalid or expired OTP code',
+          statusCode: response['code'] is int ? response['code'] as int : 400,
+        );
+      }
+      final message =
+          response['message']?.toString() ?? 'OTP verified successfully.';
+      return Success(message);
+    } on AppException catch (e) {
+      return Error(e.message, statusCode: e.statusCode ?? 400);
+    } catch (e) {
+      return Error(e.toString());
+    }
+  }
+
+  @override
+  Future<Result<String>> resetPassword({
+    required String email,
+    required String otpCode,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    try {
+      final response = await _remoteDataSource.resetPassword(
+        email: email,
+        otpCode: otpCode,
+        password: password,
+        passwordConfirmation: passwordConfirmation,
+      );
+      if (response['success'] == false) {
+        return Error(
+          response['message']?.toString() ?? 'Failed to reset password',
+          statusCode: response['code'] is int ? response['code'] as int : 400,
+        );
+      }
+      final message = response['message']?.toString() ??
+          'Password has been reset successfully.';
+      return Success(message);
+    } on AppException catch (e) {
+      return Error(e.message, statusCode: e.statusCode ?? 400);
+    } catch (e) {
+      return Error(e.toString());
+    }
+  }
+
+  @override
+  Future<Result<bool>> saveDeviceToken({required String token}) async {
+    try {
+      final response = await _remoteDataSource.saveDeviceToken(token: token);
+      if (response['success'] == false) {
+        return Error(
+          response['message']?.toString() ?? 'Failed to save device token',
+          statusCode: response['code'] is int ? response['code'] as int : 400,
+        );
+      }
       return const Success(true);
     } on AppException catch (e) {
       return Error(e.message, statusCode: e.statusCode ?? 400);

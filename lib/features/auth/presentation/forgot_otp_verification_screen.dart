@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/logo_widget.dart';
 import 'reset_password_screen.dart';
+import 'viewmodels/auth_viewmodel.dart';
 
 class ForgotOtpVerificationScreen extends StatefulWidget {
   final String identifier;
@@ -87,17 +89,22 @@ class _ForgotOtpVerificationScreenState
       return;
     }
     setState(() => _isVerifying = true);
-    await Future.delayed(const Duration(seconds: 2));
+    final authViewModel = context.read<AuthViewModel>();
+    final otp = _otp;
+    final success = await authViewModel.verifyPasswordOtp(
+      email: widget.identifier,
+      otpCode: otp,
+    );
     if (!mounted) return;
+    setState(() => _isVerifying = false);
 
-    // Demo: OTP 123456 is valid
-    if (_otp == '123456') {
-      setState(() => _isVerifying = false);
+    if (success) {
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
           pageBuilder: (_, animation, __) => ResetPasswordScreen(
             identifier: widget.identifier,
             isEmail: widget.isEmail,
+            otpCode: otp,
           ),
           transitionsBuilder: (_, animation, __, child) => SlideTransition(
             position: Tween<Offset>(
@@ -111,8 +118,9 @@ class _ForgotOtpVerificationScreenState
         ),
       );
     } else {
-      setState(() => _isVerifying = false);
-      _shakeError('Invalid OTP. Use 123456 for demo.');
+      _shakeError(
+        authViewModel.errorMessage ?? 'Invalid or expired verification code.',
+      );
       _clearOtp();
     }
   }
@@ -138,20 +146,30 @@ class _ForgotOtpVerificationScreenState
   Future<void> _resendOtp() async {
     if (_resendSeconds > 0 || _isResending) return;
     setState(() => _isResending = true);
-    await Future.delayed(const Duration(seconds: 1));
+    final authViewModel = context.read<AuthViewModel>();
+    final success = await authViewModel.sendPasswordOtp(email: widget.identifier);
     if (!mounted) return;
     setState(() => _isResending = false);
-    _startResendTimer();
-    _clearOtp();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('OTP resent to ${widget.identifier}'),
-        backgroundColor: AppColors.primaryTeal,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(16),
-      ),
-    );
+
+    if (success) {
+      _startResendTimer();
+      _clearOtp();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            authViewModel.successMessage ?? 'OTP resent to ${widget.identifier}',
+          ),
+          backgroundColor: AppColors.primaryTeal,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          margin: const EdgeInsets.all(16),
+        ),
+      );
+    } else {
+      _shakeError(
+        authViewModel.errorMessage ?? 'Failed to resend verification code.',
+      );
+    }
   }
 
   String get _maskedIdentifier {
@@ -303,25 +321,6 @@ class _ForgotOtpVerificationScreenState
                         ),
                       );
                     }),
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Demo hint
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: AppColors.mint,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Text(
-                    '🔑 Demo OTP: 123456',
-                    style: TextStyle(
-                      color: AppColors.primaryTeal,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
                   ),
                 ),
                 const SizedBox(height: 32),

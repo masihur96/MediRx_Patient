@@ -3,7 +3,7 @@ class APIPath {
   APIPath._();
 
   // Base URLs
-  static const String baseUrl = 'https://medirx.unipexel.org/api/v1';
+  static const String baseUrl = 'https://medirx.unipexel.com/api/v1';
   static const String authBaseUrl = '$baseUrl/auth';
   static const String patientBaseUrl = '$baseUrl/patient';
   static const String doctorBaseUrl = '$baseUrl/doctor';
@@ -16,9 +16,11 @@ class APIPath {
   static const String login = '$authBaseUrl/login';
   static const String register = '$authBaseUrl/register';
   static const String forgotPassword = '$authBaseUrl/password/email';
-  static const String verifyOtp = '$authBaseUrl/verify-otp';
-  static const String resetPassword = '$authBaseUrl/reset-password';
+  static const String sendPasswordOtp = '$authBaseUrl/password/send-otp';
+  static const String verifyOtp = '$authBaseUrl/password/verify-otp';
+  static const String resetPassword = '$authBaseUrl/password/reset';
   static const String logout = '$authBaseUrl/logout';
+  static const String deviceToken = '$authBaseUrl/device-token';
 
   // Patient Dashboard & Vitals
   static const String patientDashboardOverview = '$patientBaseUrl/dashboard/overview';
