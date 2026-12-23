@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:developer';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import '../../core/constants/apis.dart';
 import '../../core/errors/exceptions.dart';
 import '../../core/utils/storage_service.dart';
@@ -39,14 +41,32 @@ class DataProvider {
             options.headers['Authorization'] = 'Bearer $token';
           }
           log('--> ${options.method} ${options.uri}');
+          if (kDebugMode && options.method.toUpperCase() == 'POST') {
+            debugPrint('--> POST ${options.uri}');
+            debugPrint('Headers: ${options.headers}');
+            debugPrint('Body: ${_formatLogData(options.data)}');
+          }
           handler.next(options);
         },
         onResponse: (response, handler) {
           log('<-- ${response.statusCode} ${response.requestOptions.uri}');
+          if (kDebugMode &&
+              response.requestOptions.method.toUpperCase() == 'POST') {
+            debugPrint(
+                '<-- ${response.statusCode} POST ${response.requestOptions.uri}');
+            debugPrint('Response: ${_formatLogData(response.data)}');
+          }
           handler.next(response);
         },
         onError: (DioException error, handler) async {
           log('ERROR [${error.response?.statusCode}] => PATH: ${error.requestOptions.path}');
+          if (kDebugMode &&
+              error.requestOptions.method.toUpperCase() == 'POST') {
+            debugPrint(
+                'ERROR [${error.response?.statusCode}] POST ${error.requestOptions.uri}');
+            debugPrint(
+                'Error Response: ${_formatLogData(error.response?.data ?? error.message)}');
+          }
 
           // Check for 401 Unauthorized for token refresh (skip for login / refresh-token endpoints)
           if (error.response?.statusCode == 401 &&
@@ -69,6 +89,18 @@ class DataProvider {
         },
       ),
     );
+  }
+
+  String _formatLogData(dynamic data) {
+    if (data == null) return 'null';
+    if (data is FormData) {
+      return 'FormData(fields: ${data.fields}, files: ${data.files.map((e) => e.key).toList()})';
+    }
+    try {
+      return jsonEncode(data);
+    } catch (_) {
+      return data.toString();
+    }
   }
 
   Future<bool> _handleTokenRefresh() async {
